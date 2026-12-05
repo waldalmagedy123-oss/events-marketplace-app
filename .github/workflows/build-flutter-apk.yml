@@ -4,15 +4,10 @@ on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
-    inputs:
-      api_base_url:
-        description: 'رابط الـ Backend API (مثال: https://your-domain.com/api/v1)'
-        required: false
-        default: 'http://10.0.2.2:4000/api/v1'
 
 jobs:
   build-apk:
-    name: Build Release & Debug APK
+    name: Build Debug APK
     runs-on: ubuntu-latest
 
     steps:
@@ -39,9 +34,22 @@ jobs:
             flutter create . --platforms=android --org com.events.marketplace
           fi
 
-      - name: Get Flutter dependencies
+      - name: Update Kotlin version to 1.9.22
+        working-directory: ./flutter_app/android
+        run: |
+          if [ -f "settings.gradle" ]; then
+            sed -i 's/id "org.jetbrains.kotlin.android" version "[^"]*"/id "org.jetbrains.kotlin.android" version "1.9.22"/' settings.gradle || true
+          fi
+          if [ -f "build.gradle" ]; then
+            sed -i "s/ext.kotlin_version = '[^']*'/ext.kotlin_version = '1.9.22'/" build.gradle || true
+            sed -i 's/ext.kotlin_version = "[^"]*"/ext.kotlin_version = "1.9.22"/' build.gradle || true
+          fi
+
+      - name: Clean and get Flutter dependencies
         working-directory: ./flutter_app
-        run: flutter pub get
+        run: |
+          flutter clean
+          flutter pub get
 
       - name: Build Debug APK
         working-directory: ./flutter_app
@@ -53,3 +61,4 @@ jobs:
           name: events-marketplace-android-apk
           path: flutter_app/build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 30
+          
