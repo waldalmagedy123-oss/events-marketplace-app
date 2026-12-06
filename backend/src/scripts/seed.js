@@ -155,19 +155,20 @@ async function seed() {
       );
       const vendorId = vpRes.rows[0].id;
 
-      await client.query(
-        `INSERT INTO vendor_packages (vendor_id, title, description, price, is_active)
-         SELECT $1, $2, $3, $4, TRUE
-         WHERE NOT EXISTS (SELECT 1 FROM vendor_packages WHERE vendor_id = $1 AND title = $2)`,
-        [vendorId, s.pkgTitle, s.bio, s.pkgPrice]
-      );
+          await client.query(
+      `INSERT INTO vendor_packages (vendor_id, title, description, price, is_active)
+       SELECT $1::bigint, $2::varchar, $3::text, $4::numeric, TRUE
+       WHERE NOT EXISTS (SELECT 1 FROM vendor_packages WHERE vendor_id = $1::bigint AND title = $2::varchar)`,
+      [vendorId, s.pkgTitle, s.bio, s.pkgPrice]
+    );
 
-      await client.query(
-        `INSERT INTO portfolio_items (vendor_id, media_type, media_url, caption)
-         SELECT $1, $2, $3, $4
-         WHERE NOT EXISTS (SELECT 1 FROM portfolio_items WHERE vendor_id = $1 AND media_url = $3)`,
-        [vendorId, s.mediaType, s.mediaUrl, s.caption]
-      );
+    await client.query(
+      `INSERT INTO portfolio_items (vendor_id, media_type, media_url, caption)
+       SELECT $1::bigint, $2::varchar, $3::text, $4::text
+       WHERE NOT EXISTS (SELECT 1 FROM portfolio_items WHERE vendor_id = $1::bigint AND media_url = $3::text)`,
+      [vendorId, s.mediaType, s.mediaUrl, s.caption]
+    );
+
     }
 
     await client.query('COMMIT');
